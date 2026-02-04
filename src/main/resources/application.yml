@@ -1,0 +1,55 @@
+# application.yml
+server:
+  port: 8080
+  servlet:
+    context-path: /etl-api
+
+spring:
+  datasource:
+    # ✅ NO usar host.docker.internal - docker-compose inyecta la URL correcta
+    url: jdbc:postgresql://postgres:5432/etl_db
+    username: etl_user
+    password: etl_pass
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate  # ✅ 'validate' en producción, 'update' solo en desarrollo
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  jackson:
+    serialization:
+      indent-output: true
+
+logging:
+  level:
+    com.etl.api: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# ETL Configuration
+etl:
+  upload-dir: uploads
+  scheduled:
+    enabled: true
+    cron: "0 0 2 * * *"  # Run daily at 2 AM

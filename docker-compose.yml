@@ -1,0 +1,59 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: etl-postgres
+    environment:
+      POSTGRES_DB: etl_db
+      POSTGRES_USER: etl_user
+      POSTGRES_PASSWORD: etl_pass
+      # Permitir conexiones desde cualquier IP (seguro dentro de red Docker)
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etl_user -d etl_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - etl-network
+
+  etl-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: etl-api
+    ports:
+      - "8080:8080"
+    environment:
+      # ✅ USAR NOMBRE DEL SERVICIO 'postgres' como hostname (NO host.docker.internal)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/etl_db
+      SPRING_DATASOURCE_USERNAME: etl_user
+      SPRING_DATASOURCE_PASSWORD: etl_pass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "false"
+      # Directorio para uploads persistente
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - etl-uploads:/app/uploads
+    networks:
+      - etl-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  etl-uploads:
+
+networks:
+  etl-network:
+    driver: bridge

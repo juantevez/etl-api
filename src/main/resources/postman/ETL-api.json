@@ -1,0 +1,289 @@
+{
+  "info": {
+    "name": "ETL API - Spring Boot Hexagonal",
+    "description": "API REST para procesamiento ETL (Extract, Transform, Load) con arquitectura hexagonal",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/etl-api",
+      "type": "string"
+    },
+    {
+      "key": "job_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 Health Check",
+      "item": [
+        {
+          "name": "Get Health Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/health",
+              "host": ["{{base_url}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Verifica que la API esté funcionando correctamente"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/info",
+              "host": ["{{base_url}}"],
+              "path": ["actuator", "info"]
+            },
+            "description": "Información de la aplicación"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/metrics",
+              "host": ["{{base_url}}"],
+              "path": ["actuator", "metrics"]
+            },
+            "description": "Métricas de la aplicación"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🔄 ETL Operations",
+      "item": [
+        {
+          "name": "Execute ETL with CSV File",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Extraer jobId de la respuesta y guardarlo en variable",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.jobId) {",
+                  "    pm.collectionVariables.set('job_id', jsonData.jobId);",
+                  "    console.log('Job ID guardado:', jsonData.jobId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "/path/to/sample.csv"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/etl/execute",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "etl", "execute"]
+            },
+            "description": "Sube un archivo CSV y ejecuta el pipeline ETL completo (Extract, Transform, Load)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get ETL Job Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/etl/jobs/{{job_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "etl", "jobs", "{{job_id}}"]
+            },
+            "description": "Obtiene el estado y resultados de un job ETL específico"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Recent ETL Jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/etl/jobs?limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "etl", "jobs"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Número máximo de jobs a retornar"
+                }
+              ]
+            },
+            "description": "Lista los últimos jobs ETL ejecutados"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📊 Data Operations",
+      "item": [
+        {
+          "name": "Get All Processed Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/data?page=0&size=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "data"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "Número de página (0-indexed)"
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Tamaño de página"
+                }
+              ]
+            },
+            "description": "Obtiene todos los datos procesados con paginación"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Data by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/data/CSV_0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "data", "CSV_0"]
+            },
+            "description": "Obtiene un registro específico por su ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Data by ID",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/data/CSV_0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "data", "CSV_0"]
+            },
+            "description": "Elimina un registro procesado por su ID"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🧪 Test Examples",
+      "item": [
+        {
+          "name": "Full ETL Workflow",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "console.log('Ejecutando workflow completo de ETL...');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Verificar respuesta exitosa",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// Verificar estructura de respuesta",
+                  "pm.test('Response has jobId', function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('jobId');",
+                  "    pm.expect(jsonData.status).to.be.oneOf(['RUNNING', 'COMPLETED', 'FAILED']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "/path/to/sample.csv"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/etl/execute",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "etl", "execute"]
+            },
+            "description": "Ejemplo completo: Subir CSV → Ejecutar ETL → Ver resultados"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
